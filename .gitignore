@@ -1,0 +1,43 @@
+# Environment
+.env
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.egg/
+
+# Testing
+.pytest_cache/
+.coverage
+coverage/
+
+# Linting
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+logs/
+*.log
+
+# Temp
+*.tmp
+*.temp
+
+# Node
+node_modules/
+dist/
+build/
+target/
+
+# Project specific
+score.json
+data/*.csv
+data/*.yaml
+data/*.json
+!data/README.md

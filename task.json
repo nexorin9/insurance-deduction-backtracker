@@ -1,0 +1,370 @@
+{
+  "project": "insurance-deduction-backtracker",
+  "description": "医保扣款逆向追因申诉辅助系统 — 将医保审核规则建模为知识图谱，输入扣款明细，引擎枚举最小补充路径，输出「补充材料清单 + 申诉优先级排序」，让经办人一步到位准备申诉。核心模块：规则解析引擎、因果图谱构建器、反事实推理引擎、LLM申诉草稿生成器、TypeScript/Node.js CLI + Web可视化看板。",
+  "tasks": [
+    {
+      "id": "1",
+      "title": "创建项目子目录和基础结构",
+      "description": "创建目录 insurance-deduction-backtracker/，复制 ../buymeacoffee.png 到项目目录，在项目目录内创建 .gitignore（排除 .env、venv/、node_modules/、data/、logs/、__pycache__/、.pytest_cache/、.ruff_cache/、target/、dist/、build/、coverage/、score.json 等），创建中文 README.md（含末尾打赏区块），创建 data/ 和 templates/ 子目录",
+      "steps": [
+        "创建目录 insurance-deduction-backtracker/",
+        "复制 ../buymeacoffee.png 到 insurance-deduction-backtracker/",
+        "在 insurance-deduction-backtracker/ 内创建 .gitignore",
+        "在 insurance-deduction-backtracker/ 内创建中文 README.md（含末尾打赏区块）",
+        "创建 insurance-deduction-backtracker/data/",
+        "创建 insurance-deduction-backtracker/templates/"
+      ],
+      "passes": false
+    },
+    {
+      "id": "2",
+      "title": "初始化 Python 项目依赖",
+      "description": "在 insurance-deduction-backtracker/ 内创建 requirements.txt（含 pytest、pyyaml、networkx、pandas、rich），创建 src/ 目录结构和核心模块骨架",
+      "steps": [
+        "创建 insurance-deduction-backtracker/requirements.txt",
+        "创建 insurance-deduction-backtracker/src/ 目录",
+        "创建 insurance-deduction-backtracker/src/__init__.py",
+        "创建 insurance-deduction-backtracker/src/rules/ 目录",
+        "创建 insurance-deduction-backtracker/src/graph/ 目录",
+        "创建 insurance-deduction-backtracker/src/engine/ 目录",
+        "创建 insurance-deduction-backtracker/src/cli/ 目录"
+      ],
+      "passes": false
+    },
+    {
+      "id": "3",
+      "title": "实现医保规则数据模型",
+      "description": "定义医保审核规则的数据模型：规则节点（ICD编码、手术操作、药品适应证等）、规则边（依赖关系、互斥关系）、扣款原因枚举、申诉类型枚举",
+      "steps": [
+        "创建 src/rules/models.py — 定义 RuleNode、RuleEdge、RuleGraph 数据类",
+        "实现规则节点的属性：id、type、description、conditions、exclusions",
+        "实现规则边的属性：source_id、target_id、relation_type（requires/mutex/trigger）",
+        "实现扣款原因枚举 DeductionCause 和申诉类型 AppealType",
+        "编写单元测试 test_rules_models.py"
+      ],
+      "passes": false
+    },
+    {
+      "id": "4",
+      "title": "实现规则知识图谱构建器",
+      "description": "将医保审核规则解析并构建为有向图结构，支持从 YAML/JSON 文件加载规则，验证图的完整性和一致性",
+      "steps": [
+        "创建 src/rules/loader.py — 实现规则加载器，从 YAML 加载规则定义",
+        "创建 src/rules/graph_builder.py — 实现 RuleGraphBuilder，将规则列表构建为有向图",
+        "实现图一致性验证：检测循环依赖、孤立节点",
+        "创建 data/insurance_rules_sample.yaml — 示例规则文件（简化版DRG规则）",
+        "编写单元测试 test_graph_builder.py"
+      ],
+      "passes": false
+    },
+    {
+      "id": "5",
+      "title": "实现扣款记录数据模型",
+      "description": "定义扣款记录的数据模型，支持从 CSV/JSON 导入扣款明细，包含患者信息、医嘱、计费、扣款原因等字段",
+      "steps": [
+        "创建 src/engine/deduction_record.py — 定义 DeductionRecord 数据类",
+        "实现字段：patient_id、visit_id、deduction_id、drg_code、surgery_codes、diagnosis_codes、deduction_amount、deduction_reason、hospital_dept",
+        "实现 CSV 导入方法 from_csv()",
+        "实现 JSON 导入方法 from_json()",
+        "创建 data/deduction_records_sample.csv — 示例扣款记录",
+        "编写单元测试 test_deduction_record.py"
+      ],
+      "passes": false
+    },
+    {
+      "id": "6",
+      "title": "实现反事实推理引擎核心",
+      "description": "实现最小补充字段枚举算法：输入扣款记录和规则图，枚举所有「最小必要补充字段组合」，输出按补充量排序的路径列表",
+      "steps": [
+        "创建 src/engine/counterfactual_engine.py — 实现 CounterfactualEngine",
+        "实现 enumerate_minimal_paths(deduction_record, rule_graph) — 枚举最小补充路径",
+        "实现路径剪枝策略：深度限制、组合爆炸控制",
+        "实现输出格式：路径节点列表 + 补充字段清单 + 优先级评分",
+        "编写单元测试 test_counterfactual_engine.py"
+      ],
+      "passes": false
+    },
+    {
+      "id": "7",
+      "title": "实现申诉优先级排序器",
+      "description": "基于扣款金额、申诉成功率预估、补充字段数量，计算申诉优先级，输出排序后的申诉清单",
+      "steps": [
+        "创建 src/engine/appeal_prioritizer.py — 实现 AppealPrioritizer",
+        "实现评分公式：priority_score = f(deduction_amount, expected_success_rate, supplement_count)",
+        "实现排序方法 get_prioritized_list()",
+        "实现 HTML 报告生成（templates/appeal_report.html.j2）",
+        "编写单元测试 test_appeal_prioritizer.py"
+      ],
+      "passes": false
+    },
+    {
+      "id": "8",
+      "title": "实现 LLM 申诉草稿生成器（可选模块）",
+      "description": "使用 LLM API 将补充字段清单转化为自然语言申诉材料初稿，支持 Claude/OpenAI，降级为模板模式",
+      "steps": [
+        "创建 src/engine/llm_writer.py — 实现 LLMWriter",
+        "实现 generate_appeal_draft(supplement_fields) — 调用 LLM API",
+        "实现降级路径：模板模式（当 LLM 不可用时使用预定义模板）",
+        "创建 templates/appeal_draft_template.txt",
+        "创建 .env.example — API key 配置示例",
+        "编写单元测试 test_llm_writer.py（使用 mock）"
+      ],
+      "passes": true
+    },
+    {
+      "id": "9",
+      "title": "实现 Python CLI 入口",
+      "description": "实现 Python CLI 入口脚本，支持 --input、--output、--rules 等参数，串联各模块",
+      "steps": [
+        "创建 src/cli/main.py — Python CLI 主入口",
+        "使用 argparse 解析参数：--input（扣款记录文件）、--output（输出目录）、--rules（规则文件路径）、--llm（启用LLM）",
+        "实现主流程：加载规则→加载扣款记录→反事实推理→优先级排序→输出报告",
+        "创建 cli.py — 入口点脚本",
+        "更新 README.md 说明 CLI 用法"
+      ],
+      "passes": false
+    },
+    {
+      "id": "10",
+      "title": "初始化 TypeScript/Node.js CLI 项目",
+      "description": "在 insurance-deduction-backtracker/ 内创建 Node.js CLI 项目结构，使用 Commander.js",
+      "steps": [
+        "创建 insurance-deduction-backtracker/cli-package.json",
+        "创建 insurance-deduction-backtracker/tsconfig.json",
+        "创建 insurance-deduction-backtracker/src/cli/ 目录",
+        "创建 insurance-deduction-backtracker/bin/ 目录",
+        "初始化 npm 项目并安装依赖（commander、typescript、@types/node）"
+      ],
+      "passes": false
+    },
+    {
+      "id": "11",
+      "title": "实现 TypeScript/Node.js CLI 核心",
+      "description": "实现 TypeScript CLI，支持调用 Python 引擎，输出彩色报告",
+      "steps": [
+        "创建 src/cli/index.ts — CLI 主入口",
+        "实现命令：deduction-tracker analyze --input <file> --output <dir>",
+        "实现命令：deduction-tracker prioritize --input <file> --output <file>",
+        "实现 --json 和 --yaml 输出格式支持",
+        "创建 bin/deduction-tracker — 入口脚本",
+        "使用 chalk 或 colors 实现彩色输出"
+      ],
+      "passes": false
+    },
+    {
+      "id": "12",
+      "title": "实现 Web 可视化看板",
+      "description": "实现简单 HTML/JS 可视化看板，展示申诉优先级和补充字段详情",
+      "steps": [
+        "创建 templates/dashboard.html — Web 看板主页面",
+        "实现申诉列表展示（表格形式）",
+        "实现补充字段详情展开（手风琴形式）",
+        "实现筛选功能：按科室、按扣款金额排序",
+        "添加 CSS 样式（使用纯 CSS，不引入框架）",
+        "添加 JavaScript 交互逻辑"
+      ],
+      "passes": false
+    },
+    {
+      "id": "13",
+      "title": "实现 Web API 服务",
+      "description": "实现 Node.js/Express Web API，支持上传扣款记录、查询申诉状态、导出报告",
+      "steps": [
+        "创建 src/api/server.ts — Express API 主入口",
+        "实现 POST /api/deductions/analyze — 分析扣款记录",
+        "实现 GET /api/appeals — 查询申诉列表",
+        "实现 GET /api/appeals/:id — 查询单个申诉详情",
+        "实现 GET /api/export/:id — 导出申诉材料",
+        "创建 src/api/routes/ 目录",
+        "实现请求参数校验"
+      ],
+      "passes": false
+    },
+    {
+      "id": "14",
+      "title": "实现 API 与 Python 引擎集成",
+      "description": "实现 Python 引擎与 Node.js API 的集成，通过子进程调用 Python 脚本",
+      "steps": [
+        "创建 src/api/python-bridge.ts — Python 引擎调用封装",
+        "实现 analyze_deductions(input_file) — 调用 Python 分析脚本",
+        "实现 get_appeal_priority() — 调用 Python 优先级脚本",
+        "处理 Python 输出解析和错误处理",
+        "创建 src/api/routes/deductions.ts",
+        "创建 src/api/routes/appeals.ts"
+      ],
+      "passes": false
+    },
+    {
+      "id": "15",
+      "title": "实现 WebSocket 实时推送（可选）",
+      "description": "实现 WebSocket 实时推送分析进度和告警",
+      "steps": [
+        "创建 src/api/websocket.ts — WebSocket 服务",
+        "实现进度推送：分析进度百分比",
+        "实现告警推送：高优先级申诉提醒",
+        "更新 dashboard.html 支持 WebSocket 实时更新",
+        "编写单元测试 test_websocket.ts"
+      ],
+      "passes": false
+    },
+    {
+      "id": "16",
+      "title": "创建示例规则文件",
+      "description": "创建完整的示例规则文件，覆盖常见医保扣款场景（DRG分组错误、适应证不符、过度医疗等）",
+      "steps": [
+        "扩展 data/insurance_rules_sample.yaml — 补充常见扣款规则",
+        "添加 ICD-10 编码规则节点",
+        "添加 手术操作编码规则节点",
+        "添加 药品适应证规则节点",
+        "添加 互斥规则边",
+        "添加 依赖规则边",
+        "编写规则文件说明文档"
+      ],
+      "passes": false
+    },
+    {
+      "id": "17",
+      "title": "创建示例扣款数据集",
+      "description": "创建包含多种扣款场景的示例数据集，用于测试和演示",
+      "steps": [
+        "扩展 data/deduction_records_sample.csv — 补充更多场景",
+        "场景1：DRG分组边界歧义",
+        "场景2：手术编码缺失",
+        "场景3：药品适应证不符",
+        "场景4：检查项目过度",
+        "场景5：多规则交叉违反",
+        "创建 data/README.md 说明数据格式"
+      ],
+      "passes": false
+    },
+    {
+      "id": "18",
+      "title": "实现进度跟踪日志",
+      "description": "在各模块添加日志输出，记录分析进度，支持 --verbose 参数控制日志级别",
+      "steps": [
+        "创建 src/utils/logger.py — 日志工具",
+        "在规则加载器添加加载进度日志",
+        "在反事实引擎添加推理进度日志",
+        "在优先级排序器添加排序进度日志",
+        "更新 CLI 支持 --verbose 和 --quiet 参数",
+        "创建 logs/ 目录（已加入 .gitignore）"
+      ],
+      "passes": false
+    },
+    {
+      "id": "19",
+      "title": "实现错误处理与降级",
+      "description": "实现完整的错误处理机制，确保各模块在异常情况下正确降级",
+      "steps": [
+        "创建 src/utils/errors.py — 自定义异常类",
+        "实现 DeductionRecordError — 扣款记录解析错误",
+        "实现 RuleGraphError — 规则图构建错误",
+        "实现 CounterfactualError — 反事实推理错误",
+        "在各模块添加 try-catch 和错误降级路径",
+        "更新 CLI 显示友好的错误信息"
+      ],
+      "passes": false
+    },
+    {
+      "id": "20",
+      "title": "集成测试：端到端分析流程",
+      "description": "编写集成测试，覆盖从导入扣款记录到输出申诉报告的完整流程",
+      "steps": [
+        "创建 tests/test_integration.py — 集成测试",
+        "测试1：导入示例扣款记录",
+        "测试2：规则图构建成功",
+        "测试3：反事实推理完成",
+        "测试4：优先级排序正确",
+        "测试5：HTML 报告生成成功",
+        "运行 pytest 确保所有测试通过"
+      ],
+      "passes": false
+    },
+    {
+      "id": "21",
+      "title": "CLI 集成测试",
+      "description": "测试 TypeScript/Node.js CLI 的各命令是否正常工作",
+      "steps": [
+        "测试 deduction-tracker analyze --input data/deduction_records_sample.csv --output output/",
+        "测试 deduction-tracker prioritize --input output/results.json --output output/priorities.json",
+        "验证输出文件格式正确",
+        "验证彩色输出正常显示",
+        "验证 --help 参数正常",
+        "验证 --version 参数正常"
+      ],
+      "passes": false
+    },
+    {
+      "id": "22",
+      "title": "API 集成测试",
+      "description": "测试 Web API 的各端点是否正常工作",
+      "steps": [
+        "启动 API 服务器",
+        "测试 POST /api/deductions/analyze — 上传扣款记录并分析",
+        "测试 GET /api/appeals — 查询申诉列表",
+        "测试 GET /api/appeals/:id — 查询单个申诉",
+        "测试 GET /api/export/:id — 导出申诉材料",
+        "验证 WebSocket 连接和推送"
+      ],
+      "passes": false
+    },
+    {
+      "id": "23",
+      "title": "性能测试",
+      "description": "测试反事实推理引擎在大规模扣款记录下的性能",
+      "steps": [
+        "生成 1000 条模拟扣款记录",
+        "测量分析耗时",
+        "测量内存占用",
+        "优化瓶颈点（如有）",
+        "更新 README.md 性能说明"
+      ],
+      "passes": false
+    },
+    {
+      "id": "24",
+      "title": "补充文档和使用说明",
+      "description": "完善 README.md，补充详细的使用说明、示例和架构图",
+      "steps": [
+        "更新 README.md — 补充项目架构说明",
+        "更新 README.md — 补充 CLI 使用示例",
+        "更新 README.md — 补充 API 使用示例",
+        "更新 README.md — 补充配置说明（API key 等）",
+        "更新 README.md — 补充常见问题",
+        "创建 docs/ 目录存放架构图"
+      ],
+      "passes": false
+    },
+    {
+      "id": "25",
+      "title": "项目验收检查",
+      "description": "确保所有核心功能正常工作，符合 CLAUDE.md 要求",
+      "steps": [
+        "检查 task.json 任务完成情况",
+        "运行所有单元测试",
+        "运行集成测试",
+        "检查 README.md 是否完整",
+        "检查是否有遗漏的文件",
+        "输出验收报告"
+      ],
+      "passes": false
+    },
+    {
+      "id": "26",
+      "title": "发布前清理",
+      "description": "删除运行时数据、日志、缓存、构建产物、临时文件，确保项目目录可直接发布到 GitHub",
+      "steps": [
+        "删除 logs/ 目录（如有）",
+        "删除 __pycache__/ 目录",
+        "删除 .pytest_cache/ 目录",
+        "删除 .ruff_cache/ 目录",
+        "删除 node_modules/ 目录（如有）",
+        "删除 dist/ build/ target/ 目录（如有）",
+        "删除 *.pyc *.pyo 文件",
+        "删除 *.log *.tmp *.temp 文件",
+        "检查确保源码、README、LICENSE、必要示例数据保留"
+      ],
+      "passes": false
+    }
+  ]
+}

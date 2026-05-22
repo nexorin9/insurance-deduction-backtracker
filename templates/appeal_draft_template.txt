@@ -1,0 +1,29 @@
+# 医保扣款申诉材料
+
+## 申诉标题
+关于患者 {patient_id} 就诊 {visit_id} 扣款 {deduction_id} 的申诉
+
+## 基本信息
+- 扣款ID：{deduction_id}
+- 患者ID：{patient_id}
+- 就诊ID：{visit_id}
+- DRG编码：{drg_code}
+- 扣款金额：¥{deduction_amount:.2f}
+- 扣款原因：{deduction_reason}
+- 科室：{hospital_dept}
+
+## 申诉事实陈述
+本案例涉及患者 {patient_id} 于就诊期间发生的医保扣款。经审核，扣款原因为 {deduction_reason}。经核实相关病历资料，认为存在补充说明的必要，特此提出申诉。
+
+## 补充材料说明
+需补充以下 {supplement_count} 项材料：
+{supplement_fields_text}
+
+## 申诉请求
+1. 请重新审核上述扣款记录
+2. 考虑补充材料后维持原 DRG 分组
+3. 如有异议，请联系科室医保办协调处理
+
+---
+材料生成时间：{generated_time}
+本材料由系统辅助生成，仅供参考使用。
